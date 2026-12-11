@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>LESS-WM-01 Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f4f7f6; }
+    .glass-card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+  </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+  <!-- Top Navbar -->
+  <nav class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white/20 p-2.5 rounded-xl">
+          <i class="fa-solid fa-recycle text-2xl text-emerald-200"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-wide">LESS-WM-01</h1>
+            <span class="text-xs bg-emerald-500/30 border border-emerald-300/40 px-2 py-0.5 rounded-full">Version 6</span>
+          </div>
+          <p class="text-xs sm:text-sm text-teal-100">ระบบคำนวณและบันทึกการลดก๊าซเรือนกระจกจากการคัดแยกขยะเพื่อการรีไซเคิล</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleModal('refModal')" class="bg-white/15 hover:bg-white/25 text-white text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-2 border border-white/20">
+          <i class="fa-solid fa-book-open"></i>
+          <span>สูตร & ค่าอ้างอิง EF</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+    <!-- Section 1: ข้อมูลองค์กรและโครงการ -->
+    <section class="glass-card rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base sm:text-lg font-semibold text-teal-900 flex items-center gap-2">
+          <i class="fa-solid fa-building text-teal-600"></i> ข้อมูลองค์กรและระยะเวลาขอรับรอง
+        </h2>
+        <button onclick="saveOrg()" id="btnSaveOrg" class="text-xs sm:text-sm bg-teal-50 hover:bg-teal-100 text-teal-700 font-medium px-3.5 py-1.5 rounded-lg border border-teal-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลองค์กร
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อองค์กร / หน่วยงาน</label>
+          <input type="text" id="orgName" placeholder="ระบุชื่อองค์กร" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อผู้จัดทำ</label>
+          <input type="text" id="authorName" placeholder="ระบุชื่อ-นามสกุล" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">เบอร์โทรศัพท์</label>
+          <input type="text" id="phone" placeholder="08X-XXX-XXXX" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">ช่วงระยะเวลาขอรับรอง</label>
+          <input type="text" id="period" placeholder="เช่น 1 ม.ค. 69 - 31 ธ.ค. 69" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none">
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: KPI Summary Cards (ยอดสะสมทั้งหมด) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">ปริมาณขยะรีไซเคิลสะสมทั้งหมด</p>
+          <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1"><span id="sumTotalWeight">0.00</span> <span class="text-sm font-normal text-slate-500">kg</span></h3>
+          <p class="text-xs text-slate-400 mt-1">จากทั้งหมด <span id="sumCount">0</span> รายการบันทึก</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500">การปล่อยก๊าซเรือนกระจกกรณีฐาน (Baseline)</p>
+          <h3 class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1"><span id="sumBaseline">0.0000</span> <span class="text-sm font-normal text-slate-500">kgCO₂eq</span></h3>
+          <p class="text-xs text-slate-400 mt-1">Project Emission = 0 kgCO₂eq</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-smog"></i>
+        </div>
+      </div>
+
+      <div class="bg-gradient-to-br from-teal-700 to-emerald-600 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-teal-100">ปริมาณการลดก๊าซเรือนกระจกสุทธิ</p>
+          <h3 class="text-2xl sm:text-3xl font-bold mt-1"><span id="sumNetReduction">0.00</span> <span class="text-sm font-normal text-emerald-100">kgCO₂eq</span></h3>
+          <p class="text-xs text-teal-100 mt-1">ค่าปัดเศษตามแบบสรุปผล: <strong id="sumRounded">0</strong> kgCO₂eq</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-white/20 text-white flex items-center justify-center text-2xl">
+          <i class="fa-solid fa-leaf"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2.5: กราฟสรุปผล -->
+    <section class="glass-card rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-base sm:text-lg font-semibold text-teal-900 flex items-center gap-2">
+          <i class="fa-solid fa-chart-column text-teal-600"></i> กราฟสรุปผลการลดก๊าซเรือนกระจก
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">แสดงจากข้อมูลที่บันทึกทั้งหมด และอัปเดตอัตโนมัติเมื่อมีการเพิ่มหรือลบรายการ</p>
+      </div>
+
+      <div id="chartsEmpty" class="py-10 text-center text-slate-400 text-sm">
+        <i class="fa-solid fa-chart-pie text-3xl mb-2 block text-slate-300"></i>
+        ยังไม่มีข้อมูลสำหรับแสดงกราฟ
+      </div>
+
+      <div id="chartsGrid" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- แนวโน้มรายเดือน -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-4">
+          <h3 class="text-sm font-semibold text-slate-700 mb-0.5">การลดก๊าซเรือนกระจกรายเดือน และยอดสะสม</h3>
+          <p class="text-[11px] text-slate-400 mb-3">แท่ง = ปริมาณที่ลดได้ในแต่ละเดือน, เส้น = ยอดสะสม (kgCO₂eq)</p>
+          <div class="relative h-72"><canvas id="chartTrend"></canvas></div>
+        </div>
+
+        <!-- สัดส่วนการลดก๊าซฯ ตามประเภท -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-4">
+          <h3 class="text-sm font-semibold text-slate-700 mb-0.5">สัดส่วนการลดก๊าซเรือนกระจกตามประเภทขยะ</h3>
+          <p class="text-[11px] text-slate-400 mb-3">หน่วย kgCO₂eq</p>
+          <div class="relative h-72"><canvas id="chartShare"></canvas></div>
+        </div>
+
+        <!-- น้ำหนักตามประเภท -->
+        <div class="bg-white rounded-xl border border-slate-200/80 p-4">
+          <h3 class="text-sm font-semibold text-slate-700 mb-0.5">ปริมาณขยะรีไซเคิลสะสมตามประเภท</h3>
+          <p class="text-[11px] text-slate-400 mb-3">หน่วย กิโลกรัม (kg)</p>
+          <div class="relative h-72"><canvas id="chartWeight"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: ฟอร์มกรอกข้อมูลและคำนวณแบบเรียลไทม์ -->
+    <section class="glass-card rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-teal-900 flex items-center gap-2">
+            <i class="fa-solid fa-calculator text-teal-600"></i> บันทึกข้อมูลน้ำหนักขยะรีไซเคิล (กิโลกรัม)
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">กรอกน้ำหนักขยะแต่ละประเภท ระบบจะคำนวณค่า kgCO₂eq ให้ทราบทันทีด้านล่าง</p>
+        </div>
+        <button type="button" onclick="fillTest100()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-lg transition">
+          <i class="fa-solid fa-flask mr-1"></i> ทดลองกรอกอย่างละ 100 kg
+        </button>
+      </div>
+
+      <form id="wasteForm" onsubmit="submitRecord(event)">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+          <!-- กระดาษ -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-regular fa-newspaper text-amber-600 mr-1.5"></i>กระดาษ (Paper)</label>
+              <span class="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">EF: 5.673546</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_paper" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_paper" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+
+          <!-- พลาสติก -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-solid fa-bottle-water text-sky-600 mr-1.5"></i>พลาสติก (Plastic)</label>
+              <span class="text-[11px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-medium">EF: 1.031</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_plastic" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_plastic" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+
+          <!-- อะลูมิเนียม -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-solid fa-can-food text-indigo-600 mr-1.5"></i>อะลูมิเนียม (Aluminum)</label>
+              <span class="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-medium">EF: 9.127</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_aluminum" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_aluminum" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+
+          <!-- เหล็ก -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-solid fa-dumbbell text-slate-600 mr-1.5"></i>เหล็ก (Steel)</label>
+              <span class="text-[11px] bg-slate-200 text-slate-800 px-2 py-0.5 rounded font-medium">EF: 1.832</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_steel" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_steel" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+
+          <!-- โลหะผสม -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-solid fa-gears text-orange-600 mr-1.5"></i>โลหะผสม (Mixed Metal)</label>
+              <span class="text-[11px] bg-orange-100 text-orange-800 px-2 py-0.5 rounded font-medium">EF: 4.391</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_metal" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_metal" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+
+          <!-- แก้ว -->
+          <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-sm font-medium text-slate-700"><i class="fa-solid fa-wine-bottle text-emerald-600 mr-1.5"></i>แก้ว (Glass)</label>
+              <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-medium">EF: 0.276</span>
+            </div>
+            <input type="number" step="any" min="0" id="w_glass" oninput="liveCalc()" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-semibold text-slate-800 focus:border-teal-500 outline-none">
+            <p class="text-[11px] text-slate-400 mt-1 text-right">ลดได้: <span id="prev_glass" class="font-medium text-teal-700">0.0000</span> kgCO₂eq</p>
+          </div>
+        </div>
+
+        <!-- วันที่และหมายเหตุ + กล่องสรุปผลก่อนบันทึก -->
+        <div class="bg-teal-50/70 border border-teal-200/80 rounded-xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+            <div>
+              <label class="block text-xs font-medium text-teal-900 mb-1">วันที่รวบรวม / ขายขยะรีไซเคิล</label>
+              <input type="date" id="recDate" required class="w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-sm outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-teal-900 mb-1">หมายเหตุ / ผู้รับซื้อรีไซเคิล (ถ้ามี)</label>
+              <input type="text" id="recNote" placeholder="เช่น รอบเดือนมกราคม / ร้านวงษ์พาณิชย์" class="w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-sm outline-none">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between lg:justify-end gap-4 pt-2 lg:pt-0 border-t lg:border-t-0 border-teal-200">
+            <div class="text-right">
+              <span class="text-xs text-teal-800 block">ผลการคำนวณรอบนี้</span>
+              <span class="text-xl font-bold text-teal-700" id="liveTotalCO2">0.0000</span>
+              <span class="text-xs text-teal-700">kgCO₂eq</span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="resetForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-sm font-medium transition">
+                ล้างค่า
+              </button>
+              <button type="submit" id="btnSubmit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-plus-circle"></i> บันทึกลง Google Sheets
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Section 4: ตารางประวัติข้อมูลกิจกรรม -->
+    <section class="glass-card rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-teal-900 flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-teal-600"></i> ตารางข้อมูลกิจกรรม (Activity Data)
+          </h2>
+          <p class="text-xs text-slate-500">รายการบันทึกทั้งหมดจาก Google Sheets สามารถตรวจสอบหรือลบรายการที่ไม่ถูกต้องได้</p>
+        </div>
+        <button onclick="loadData()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> รีเฟรชข้อมูล
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <th class="py-3 px-4">วันที่</th>
+              <th class="py-3 px-3 text-right">กระดาษ</th>
+              <th class="py-3 px-3 text-right">พลาสติก</th>
+              <th class="py-3 px-3 text-right">อะลูมิเนียม</th>
+              <th class="py-3 px-3 text-right">เหล็ก</th>
+              <th class="py-3 px-3 text-right">โลหะผสม</th>
+              <th class="py-3 px-3 text-right">แก้ว</th>
+              <th class="py-3 px-3 text-right font-semibold text-slate-700">น้ำหนักรวม (kg)</th>
+              <th class="py-3 px-4 text-right font-semibold text-teal-700">ลดก๊าซฯ (kgCO₂eq)</th>
+              <th class="py-3 px-3">หมายเหตุ</th>
+              <th class="py-3 px-3 text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="11" class="py-8 text-center text-slate-400">
+                <i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังโหลดข้อมูลจาก Google Sheets...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: สูตรและค่าอ้างอิง -->
+  <div id="refModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+        <h3 class="text-lg font-bold text-teal-900">สมการและค่าอ้างอิง (LESS-WM-01 Version 6)</h3>
+        <button onclick="toggleModal('refModal')" class="text-slate-400 hover:text-slate-600 text-xl"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="mt-4 space-y-4 text-sm text-slate-600">
+        <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200 text-teal-900">
+          <p class="font-semibold mb-1">สมการคำนวณกรณีฐาน (Baseline Emission):</p>
+          <code class="text-xs block bg-white/80 p-2 rounded border border-teal-100">
+            BE = [W_pp × (2.127546 + 3.546)] + (W_pla × 1.031) + (W_alu × 9.127) + (W_steel × 1.832) + (W_metal × 4.391) + (W_glass × 0.276)
+          </code>
+          <p class="text-xs mt-2">• การปล่อยก๊าซเรือนกระจกจากการดำเนินโครงการ (PE) = <strong>0 kgCO₂eq</strong></p>
+          <p class="text-xs">• ปริมาณการลดการปล่อยก๊าซเรือนกระจก = <strong>BE - PE</strong></p>
+        </div>
+
+        <table class="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-2 text-left">ตัวแปร</th>
+              <th class="p-2 text-left">ประเภทขยะรีไซเคิล</th>
+              <th class="p-2 text-right">ค่า EF (kgCO₂eq/kg)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr><td class="p-2 font-mono">EF_swd pp</td><td class="p-2">กระดาษ (หลีกเลี่ยงการฝังกลบ)</td><td class="p-2 text-right font-semibold">2.127546</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle pp</td><td class="p-2">กระดาษ (ทดแทนวัตถุดิบตั้งต้น)</td><td class="p-2 text-right font-semibold">3.546</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle pla</td><td class="p-2">พลาสติก</td><td class="p-2 text-right font-semibold">1.031</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle alu</td><td class="p-2">อะลูมิเนียม</td><td class="p-2 text-right font-semibold">9.127</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle steel</td><td class="p-2">เหล็ก</td><td class="p-2 text-right font-semibold">1.832</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle metal</td><td class="p-2">โลหะผสม</td><td class="p-2 text-right font-semibold">4.391</td></tr>
+            <tr><td class="p-2 font-mono">EF_recycle glass</td><td class="p-2">แก้ว</td><td class="p-2 text-right font-semibold">0.276</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">บันทึกสำเร็จ</span>
+  </div>
+
+  <script>
+    // ค่าคงที่ Emission Factor ตามเอกสาร LESS-WM-01 v.6
+    const EF = {
+      paper: 2.127546 + 3.546, // 5.673546
+      plastic: 1.031,
+      aluminum: 9.127,
+      steel: 1.832,
+      metal: 4.391,
+      glass: 0.276
+    };
+
+    // ข้อมูลประเภทขยะ (ใช้กับกราฟ)
+    const TYPES = [
+      { key: 'paper',    label: 'กระดาษ',      color: '#d97706' },
+      { key: 'plastic',  label: 'พลาสติก',     color: '#0284c7' },
+      { key: 'aluminum', label: 'อะลูมิเนียม', color: '#4f46e5' },
+      { key: 'steel',    label: 'เหล็ก',       color: '#64748b' },
+      { key: 'metal',    label: 'โลหะผสม',     color: '#ea580c' },
+      { key: 'glass',    label: 'แก้ว',        color: '#059669' }
+    ];
+
+    const THAI_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    const charts = {};
+
+    // ตั้งค่าวันที่เริ่มต้นเป็นวันนี้
+    document.getElementById('recDate').valueAsDate = new Date();
+
+    window.onload = function() {
+      loadData();
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    function toggleModal(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+      el.classList.toggle('flex');
+    }
+
+    // คำนวณตัวเลขสดขณะพิมพ์
+    function liveCalc() {
+      const types = ['paper', 'plastic', 'aluminum', 'steel', 'metal', 'glass'];
+      let totalCO2 = 0;
+
+      types.forEach(t => {
+        const val = parseFloat(document.getElementById('w_' + t).value) || 0;
+        const co2 = val * EF[t];
+        document.getElementById('prev_' + t).innerText = co2.toFixed(4);
+        totalCO2 += co2;
+      });
+
+      document.getElementById('liveTotalCO2').innerText = totalCO2.toFixed(4);
+    }
+
+    function fillTest100() {
+      ['paper', 'plastic', 'aluminum', 'steel', 'metal', 'glass'].forEach(t => {
+        document.getElementById('w_' + t).value = 100;
+      });
+      liveCalc(); // ผลลัพธ์จะเป็น 2233.0546 ตรงตามตัวอย่างในไฟล์ Excel
+    }
+
+    function resetForm() {
+      document.getElementById('wasteForm').reset();
+      document.getElementById('recDate').valueAsDate = new Date();
+      liveCalc();
+    }
+
+    function loadData() {
+      google.script.run
+        .withSuccessHandler(renderAll)
+        .withFailureHandler(err => showToast('เกิดข้อผิดพลาด: ' + err.message))
+        .getInitialData();
+    }
+
+    function renderAll(data) {
+      // เติมข้อมูลองค์กร
+      document.getElementById('orgName').value = data.orgInfo.orgName;
+      document.getElementById('authorName').value = data.orgInfo.authorName;
+      document.getElementById('phone').value = data.orgInfo.phone;
+      document.getElementById('period').value = data.orgInfo.period;
+
+      // คำนวณยอดสะสมและแสดงตาราง
+      const tbody = document.getElementById('recordsBody');
+      const records = data.records || [];
+
+      let sumWeight = 0, sumBase = 0, sumNet = 0;
+
+      if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">ยังไม่มีข้อมูลบันทึก กรุณากรอกน้ำหนักขยะด้านบน</td></tr>`;
+      } else {
+        tbody.innerHTML = records.map(r => {
+          sumWeight += r.totalWeight;
+          sumBase += r.baseline;
+          sumNet += r.netReduction;
+          return `
+            <tr class="hover:bg-teal-50/30 transition">
+              <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">${r.date}</td>
+              <td class="py-3 px-3 text-right">${r.paper.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right">${r.plastic.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right">${r.aluminum.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right">${r.steel.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right">${r.metal.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right">${r.glass.toLocaleString()}</td>
+              <td class="py-3 px-3 text-right font-semibold text-slate-800">${r.totalWeight.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+              <td class="py-3 px-4 text-right font-bold text-teal-700">${r.netReduction.toLocaleString(undefined, {minimumFractionDigits: 4})}</td>
+              <td class="py-3 px-3 text-xs text-slate-500 max-w-[150px] truncate" title="${r.note}">${r.note || '-'}</td>
+              <td class="py-3 px-3 text-center">
+                <button onclick="removeRow('${r.id}')" class="text-rose-400 hover:text-rose-600 p-1 transition" title="ลบรายการ">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('sumCount').innerText = records.length;
+      document.getElementById('sumTotalWeight').innerText = sumWeight.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('sumBaseline').innerText = sumBase.toLocaleString(undefined, {minimumFractionDigits: 4, maximumFractionDigits: 4});
+      document.getElementById('sumNetReduction').innerText = sumNet.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById('sumRounded').innerText = Math.round(sumNet).toLocaleString();
+
+      renderCharts(records);
+    }
+
+    // ---------- กราฟ ----------
+
+    // แปลงวันที่ (รองรับ yyyy-MM-dd, dd/MM/yyyy, ปี พ.ศ. และรูปแบบที่ Date อ่านได้) เป็นคีย์ "yyyy-MM"
+    function monthKeyOf(dateStr) {
+      const s = String(dateStr || '').trim();
+      let y, m, mt;
+      if ((mt = s.match(/^(\d{4})-(\d{1,2})/))) {
+        y = +mt[1]; m = +mt[2];
+      } else if ((mt = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) {
+        m = +mt[2]; y = +mt[3];
+      } else {
+        const d = new Date(s);
+        if (isNaN(d)) return null;
+        y = d.getFullYear(); m = d.getMonth() + 1;
+      }
+      if (y > 2400) y -= 543; // แปลง พ.ศ. เป็น ค.ศ.
+      if (!m || m < 1 || m > 12) return null;
+      return y + '-' + String(m).padStart(2, '0');
+    }
+
+    function monthLabelOf(key) {
+      const [y, m] = key.split('-').map(Number);
+      return THAI_MONTHS[m - 1] + ' ' + String(y + 543).slice(-2);
+    }
+
+    function upsertChart(id, config) {
+      if (typeof Chart === 'undefined') return;
+      if (charts[id]) {
+        charts[id].data = config.data;
+        charts[id].options = config.options;
+        charts[id].update();
+      } else {
+        charts[id] = new Chart(document.getElementById(id), config);
+      }
+    }
+
+    function renderCharts(records) {
+      const grid = document.getElementById('chartsGrid');
+      const empty = document.getElementById('chartsEmpty');
+
+      if (!records.length || typeof Chart === 'undefined') {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+      grid.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      Chart.defaults.font.family = "'Prompt', sans-serif";
+
+      // รวมน้ำหนักและ kgCO2eq ตามประเภท
+      const weightByType = TYPES.map(t => records.reduce((s, r) => s + (Number(r[t.key]) || 0), 0));
+      const co2ByType = TYPES.map((t, i) => weightByType[i] * EF[t.key]);
+      const totalCO2ByType = co2ByType.reduce((a, b) => a + b, 0);
+      const labels = TYPES.map(t => t.label);
+      const colors = TYPES.map(t => t.color);
+
+      // 1) สัดส่วนการลดก๊าซฯ ตามประเภท (Doughnut)
+      upsertChart('chartShare', {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: co2ByType.map(v => +v.toFixed(4)), backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const v = ctx.parsed;
+                  const pct = totalCO2ByType ? (v / totalCO2ByType * 100).toFixed(1) : '0.0';
+                  return ` ${ctx.label}: ${v.toLocaleString(undefined, {maximumFractionDigits: 2})} kgCO₂eq (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // 2) น้ำหนักตามประเภท (Horizontal Bar)
+      upsertChart('chartWeight', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ label: 'น้ำหนัก (kg)', data: weightByType.map(v => +v.toFixed(2)), backgroundColor: colors, borderRadius: 6 }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toLocaleString(undefined, {maximumFractionDigits: 2})} kg` } }
+          },
+          scales: {
+            x: { beginAtZero: true, title: { display: true, text: 'กิโลกรัม (kg)' }, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 3) แนวโน้มรายเดือน + ยอดสะสม (Bar + Line)
+      const monthly = {};
+      records.forEach(r => {
+        const k = monthKeyOf(r.date);
+        if (!k) return;
+        monthly[k] = (monthly[k] || 0) + (Number(r.netReduction) || 0);
+      });
+      const keys = Object.keys(monthly).sort();
+      let run = 0;
+      const monthlyVals = keys.map(k => +monthly[k].toFixed(4));
+      const cumVals = keys.map(k => { run += monthly[k]; return +run.toFixed(4); });
+
+      upsertChart('chartTrend', {
+        data: {
+          labels: keys.map(monthLabelOf),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'ลดได้รายเดือน (kgCO₂eq)',
+              data: monthlyVals,
+              backgroundColor: 'rgba(13,148,136,0.75)',
+              borderRadius: 6,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'ยอดสะสม (kgCO₂eq)',
+              data: cumVals,
+              borderColor: '#d97706',
+              backgroundColor: '#d97706',
+              tension: 0.3,
+              pointRadius: 4,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12 } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString(undefined, {maximumFractionDigits: 2})}` } }
+          },
+          scales: {
+            y:  { beginAtZero: true, position: 'left',  title: { display: true, text: 'รายเดือน' }, grid: { color: '#f1f5f9' } },
+            y1: { beginAtZero: true, position: 'right', title: { display: true, text: 'สะสม' }, grid: { drawOnChartArea: false } },
+            x:  { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function saveOrg() {
+      const btn = document.getElementById('btnSaveOrg');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+      const info = {
+        orgName: document.getElementById('orgName').value,
+        authorName: document.getElementById('authorName').value,
+        phone: document.getElementById('phone').value,
+        period: document.getElementById('period').value
+      };
+
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลองค์กร';
+          showToast('บันทึกข้อมูลองค์กรเรียบร้อยแล้ว');
+        })
+        .saveOrgInfo(info);
+    }
+
+    function submitRecord(e) {
+      e.preventDefault();
+      const entry = {
+        date: document.getElementById('recDate').value,
+        paper: document.getElementById('w_paper').value,
+        plastic: document.getElementById('w_plastic').value,
+        aluminum: document.getElementById('w_aluminum').value,
+        steel: document.getElementById('w_steel').value,
+        metal: document.getElementById('w_metal').value,
+        glass: document.getElementById('w_glass').value,
+        note: document.getElementById('recNote').value
+      };
+
+      const total = ['paper','plastic','aluminum','steel','metal','glass']
+        .reduce((acc, k) => acc + (parseFloat(entry[k]) || 0), 0);
+
+      if (total <= 0) {
+        showToast('กรุณากรอกน้ำหนักขยะอย่างน้อย 1 ประเภท');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก...';
+
+      google.script.run
+        .withSuccessHandler(data => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-plus-circle"></i> บันทึกลง Google Sheets';
+          resetForm();
+          renderAll(data);
+          showToast('คำนวณและบันทึกข้อมูลลง Google Sheets สำเร็จ!');
+        })
+        .addWasteRecord(entry);
+    }
+
+    function removeRow(id) {
+      if (!confirm('ยืนยันการลบรายการนี้ใช่หรือไม่?')) return;
+      google.script.run
+        .withSuccessHandler(data => {
+          renderAll(data);
+          showToast('ลบรายการเรียบร้อยแล้ว');
+        })
+        .deleteRecord(id);
+    }
+  </script>
+</body>
+</html>
